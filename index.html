@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏰 Тренажёр «Состав слова»</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Comic Sans MS', 'Trebuchet MS', sans-serif; }
+  
+  body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #a8edea 0%, #fed6e3 50%, #ffecd2 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+  
+  .container {
+    width: 100%;
+    max-width: 720px;
+    background: #fff;
+    border-radius: 30px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    padding: 30px;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .container::before {
+    content: '';
+    position: absolute;
+    top: -50px; right: -50px;
+    width: 150px; height: 150px;
+    background: radial-gradient(circle, #ffd93d, transparent);
+    border-radius: 50%;
+    opacity: 0.5;
+  }
+  
+  .screen { display: none; animation: fadeIn 0.5s ease; }
+  .screen.active { display: block; }
+  
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+  @keyframes bounce {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+  
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+  }
+  
+  @keyframes pop {
+    0% { transform: scale(0); opacity: 0; }
+    70% { transform: scale(1.2); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  
+  h1 {
+    font-size: 2.2rem;
+    color: #6b46c1;
+    text-align: center;
+    margin-bottom: 10px;
+    text-shadow: 2px 2px 0 #ffd93d;
+  }
+  
+  h2 {
+    font-size: 1.5rem;
+    color: #2d3748;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+  
+  .mascot {
+    font-size: 5rem;
+    text-align: center;
+    animation: bounce 2s infinite;
+    margin: 20px 0;
+  }
+  
+  .intro-text {
+    font-size: 1.1rem;
+    color: #4a5568;
+    text-align: center;
+    line-height: 1.6;
+    margin: 20px 0;
+    padding: 0 20px;
+  }
+  
+  .btn {
+    display: inline-block;
+    padding: 15px 40px;
+    font-size: 1.2rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    font-family: inherit;
+  }
+  
+  .btn:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.25); }
+  .btn:active { transform: translateY(0); }
+  
+  .btn-primary {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+  }
+  
+  .btn-success {
+    background: linear-gradient(135deg, #11998e, #38ef7d);
+    color: white;
+  }
+  
+  .progress-bar {
+    width: 100%;
+    height: 20px;
+    background: #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 20px;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+  }
+  
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #f093fb, #f5576c);
+    border-radius: 10px;
+    transition: width 0.5s ease;
+  }
+  
+  .stats {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    font-size: 1rem;
+    color: #4a5568;
+    font-weight: bold;
+  }
+  
+  .question-box {
+    background: linear-gradient(135deg, #fff9e6, #ffe0f0);
+    border-radius: 20px;
+    padding: 25px;
+    margin-bottom: 20px;
+    border: 3px dashed #ffd93d;
+  }
+  
+  .question-text {
+    font-size: 1.2rem;
+    color: #2d3748;
+    text-align: center;
+    margin-bottom: 15px;
+    font-weight: bold;
+  }
+  
+  .word-display {
+    font-size: 2.5rem;
+    text-align: center;
+    color: #6b46c1;
+    font-weight: bold;
+    margin: 20px 0;
+    letter-spacing: 2px;
+  }
+  
+  .options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+    margin-top: 20px;
+  }
+  
+  .option {
+    padding: 15px;
+    background: white;
+    border: 3px solid #cbd5e0;
+    border-radius: 15px;
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #2d3748;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-align: center;
+    font-family: inherit;
+  }
+  
+  .option:hover {
+    border-color: #667eea;
+    background: #f0f4ff;
+    transform: scale(1.05);
+  }
+  
+  .option.correct {
+    background: linear-gradient(135deg, #11998e, #38ef7d);
+    color: white;
+    border-color: #11998e;
+    animation: pop 0.5s;
+  }
+  
+  .option.wrong {
+    background: linear-gradient(135deg, #ff6b6b, #ee5a6f);
+    color: white;
+    border-color: #ff6b6b;
+    animation: shake 0.5s;
+  }
+  
+  .option:disabled { cursor: not-allowed; }
+  
+  .feedback {
+    margin-top: 20px;
+    padding: 20px;
+    border-radius: 15px;
+    text-align: center;
+    font-size: 1.1rem;
+    font-weight: bold;
+    display: none;
+  }
+  
+  .feedback.show { display: block; animation: pop 0.5s; }
+  
+  .feedback.correct {
+    background: linear-gradient(135deg, #d4f4dd, #a8edea);
+    color: #065f46;
+  }
+  
+  .feedback.wrong {
+    background: linear-gradient(135deg, #fee, #fed7d7);
+    color: #742a2a;
+  }
+  
+  .next-btn {
+    display: none;
+    margin: 20px auto 0;
+  }
+  
+  .next-btn.show { display: block; }
+  
+  /* Разбор слова - интерактив */
+  .word-parts {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    margin: 20px 0;
+    flex-wrap: wrap;
+  }
+  
+  .word-part {
+    padding: 15px 20px;
+    border-radius: 10px;
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: white;
+    cursor: pointer;
+    transition: all 0.3s;
+    border: 3px solid transparent;
+  }
+  
+  .word-part:hover { transform: scale(1.1); }
+  .word-part.selected { border-color: #ffd93d; box-shadow: 0 0 20px #ffd93d; }
+  
+  .part-prefix { background: linear-gradient(135deg, #f093fb, #f5576c); }
+  .part-root { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+  .part-suffix { background: linear-gradient(135deg, #43e97b, #38f9d7); }
+  .part-ending { background: linear-gradient(135deg, #fa709a, #fee140); }
+  
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin: 15px 0;
+    font-size: 0.9rem;
+  }
+  
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  
+  .legend-color {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+  }
+  
+  .result-box {
+    text-align: center;
+    padding: 20px;
+  }
+  
+  .result-score {
+    font-size: 4rem;
+    color: #6b46c1;
+    font-weight: bold;
+    margin: 20px 0;
+    text-shadow: 3px 3px 0 #ffd93d;
+  }
+  
+  .result-message {
+    font-size: 1.3rem;
+    color: #2d3748;
+    margin: 20px 0;
+    line-height: 1.6;
+  }
+  
+  .stars {
+    font-size: 3rem;
+    margin: 20px 0;
+  }
+  
+  .confetti {
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    pointer-events: none;
+    z-index: 1000;
+  }
+  
+  @media (max-width: 500px) {
+    h1 { font-size: 1.6rem; }
+    h2 { font-size: 1.2rem; }
+    .word-display { font-size: 1.8rem; }
+    .container { padding: 20px; }
+    .option { padding: 12px; font-size: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  
+  <!-- Экран приветствия -->
+  <div class="screen active" id="screen-intro">
+    <div class="mascot">🦉</div>
+    <h1>Тренажёр «Состав слова»</h1>
+    <p class="intro-text">
+      Привет, друг! Я — мудрая сова Умка 🦉<br>
+      Давай вместе поиграем в слова!<br>
+      Мы будем искать <b>корни</b>, <b>приставки</b>, <b>суффиксы</b> и <b>окончания</b>.<br>
+      Готов? Тогда вперёд! 🚀
+    </p>
+    <div style="text-align:center; margin-top: 30px;">
+      <button class="btn btn-primary" onclick="startGame()">Начать игру! 🎮</button>
+    </div>
+  </div>
+  
+  <!-- Экран игры -->
+  <div class="screen" id="screen-game">
+    <div class="stats">
+      <span id="question-counter">Вопрос 1 из 8</span>
+      <span id="score-display">⭐ 0 очков</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+    </div>
+    
+    <div class="question-box">
+      <div class="question-text" id="question-text"></div>
+      <div id="question-content"></div>
+    </div>
+    
+    <div class="feedback" id="feedback"></div>
+    <div style="text-align:center;">
+      <button class="btn btn-success next-btn" id="next-btn" onclick="nextQuestion()">Дальше ➡️</button>
+    </div>
+  </div>
+  
+  <!-- Экран результатов -->
+  <div class="screen" id="screen-result">
+    <div class="result-box">
+      <div class="mascot">🎉</div>
+      <h1>Молодец!</h1>
+      <div class="stars" id="stars"></div>
+      <div class="result-score" id="final-score">0</div>
+      <div class="result-message" id="result-message"></div>
+      <button class="btn btn-primary" onclick="restartGame()">Играть ещё 🔄</button>
+    </div>
+  </div>
+  
+</div>
+
+<script>
+  const questions = [
+    {
+      type: 'ending',
+      question: 'Найди окончание в слове:',
+      word: 'ЗИМА',
+      hint: 'Измени слово: зимА, зимЫ, зимЕ... Что меняется?',
+      options: ['зим', 'а', 'зи', 'ма'],
+      correct: 1,
+      explanation: 'Правильно! Окончание — это <b>а</b>. Попробуй изменить: зим<strong>а</strong>, зим<strong>ы</strong>, зим<strong>е</strong> — меняется только последняя буква!'
+    },
+    {
+      type: 'root',
+      question: 'Найди корень в слове:',
+      word: 'ВОДИЧКА',
+      hint: 'Подумай о родственных словах: вода, водный, водичка...',
+      options: ['вод', 'водич', 'ичк', 'ич'],
+      correct: 0,
+      explanation: 'Верно! Корень — <b>вод</b>. Это главная часть, в ней живёт смысл. Сравни: <strong>вод</strong>а, <strong>вод</strong>ный, <strong>вод</strong>ичка.'
+    },
+    {
+      type: 'prefix',
+      question: 'Какая приставка в слове?',
+      word: 'ПРИХОД',
+      hint: 'Приставка стоит ПЕРЕД корнем. Корень здесь — "ход".',
+      options: ['при', 'ход', 'прих', 'од'],
+      correct: 0,
+      explanation: 'Отлично! Приставка — <b>при</b>. Она стоит перед корнем «ход» и подсказывает, что кто-то приближается.'
+    },
+    {
+      type: 'suffix',
+      question: 'Какой суффикс в слове?',
+      word: 'ДОМИК',
+      hint: 'Суффикс стоит ПОСЛЕ корня (перед окончанием). Корень — "дом".',
+      options: ['дом', 'ик', 'о', 'ми'],
+      correct: 1,
+      explanation: 'Супер! Суффикс — <b>ик</b>. Он сделал слово «дом» маленьким и ласковым — дом<strong>ик</strong>.'
+    },
+    {
+      type: 'ending',
+      question: 'Найди окончание в слове:',
+      word: 'КНИГИ',
+      hint: 'Измени: книгА, книгИ, книгЕ, книгУ...',
+      options: ['книг', 'и', 'кни', 'ги'],
+      correct: 1,
+      explanation: 'Правильно! Окончание — <b>и</b>. Сравни: книг<strong>а</strong>, книг<strong>и</strong>, книг<strong>е</strong>, книг<strong>у</strong>.'
+    },
+    {
+      type: 'root',
+      question: 'Найди корень в слове:',
+      word: 'ЛЕСНИК',
+      hint: 'Родственные слова: лес, лесной, лесник, перелесок...',
+      options: ['лесн', 'лес', 'ник', 'лесни'],
+      correct: 1,
+      explanation: 'Верно! Корень — <b>лес</b>. Смотри: <strong>лес</strong>, <strong>лес</strong>ной, <strong>лес</strong>ник, перелесок.'
+    },
+    {
+      type: 'prefix',
+      question: 'Какая приставка в слове?',
+      word: 'УБЕЖАЛ',
+      hint: 'Приставка стоит в самом начале слова, перед корнем. Корень — "беж".',
+      options: ['беж', 'у', 'жал', 'убе'],
+      correct: 1,
+      explanation: 'Молодец! Приставка — <b>у</b>. Она показывает, что кто-то удалился — ушёл, убежал.'
+    },
+    {
+      type: 'analysis',
+      question: 'Разбери слово по составу. Выбери, какая часть слова — КОРЕНЬ:',
+      word: 'ПОДснежник',
+      wordParts: [
+        { text: 'под', type: 'prefix' },
+        { text: 'снеж', type: 'root' },
+        { text: 'ник', type: 'suffix' }
+      ],
+      correctIndex: 1,
+      explanation: 'Верно! Корень — <b>снеж</b>. Родственные слова: снег, снежок, снежный, подснежник.'
+    }
+  ];
+  
+  let currentQuestion = 0;
+  let score = 0;
+  let answered = false;
+  
+  function startGame() {
+    document.getElementById('screen-intro').classList.remove('active');
+    document.getElementById('screen-game').classList.add('active');
+    currentQuestion = 0;
+    score = 0;
+    showQuestion();
+  }
+  
+  function showQuestion() {
+    answered = false;
+    const q = questions[currentQuestion];
+    document.getElementById('question-counter').textContent = `Вопрос ${currentQuestion + 1} из ${questions.length}`;
+    document.getElementById('score-display').textContent = `⭐ ${score} очков`;
+    document.getElementById('progress-fill').style.width = `${(currentQuestion / questions.length) * 100}%`;
+    document.getElementById('question-text').textContent = q.question;
+    document.getElementById('feedback').classList.remove('show', 'correct', 'wrong');
+    document.getElementById('next-btn').classList.remove('show');
+    
+    const content = document.getElementById('question-content');
+    content.innerHTML = '';
+    
+    if (q.type === 'analysis') {
+      // Разбор слова по составу
+      const wordPartsDiv = document.createElement('div');
+      wordPartsDiv.className = 'word-parts';
+      q.wordParts.forEach((part, idx) => {
+        const partDiv = document.createElement('div');
+        partDiv.className = `word-part part-${part.type}`;
+        partDiv.textContent = part.text;
+        partDiv.onclick = () => selectPart(idx, partDiv);
+        partDiv.dataset.index = idx;
+        wordPartsDiv.appendChild(partDiv);
+      });
+      content.appendChild(wordPartsDiv);
+      
+      const legend = document.createElement('div');
+      legend.className = 'legend';
+      legend.innerHTML = `
+        <div class="legend-item"><div class="legend-color" style="background: linear-gradient(135deg, #f093fb, #f5576c);"></div>приставка</div>
+        <div class="legend-item"><div class="legend-color" style="background: linear-gradient(135deg, #4facfe, #00f2fe);"></div>корень</div>
+        <div class="legend-item"><div class="legend-color" style="background: linear-gradient(135deg, #43e97b, #38f9d7);"></div>суффикс</div>
+      `;
+      content.appendChild(legend);
+      
+      const hint = document.createElement('div');
+      hint.style.textAlign = 'center';
+      hint.style.color = '#718096';
+      hint.style.marginTop = '10px';
+      hint.style.fontSize = '0.95rem';
+      hint.textContent = '👆 Нажми на ту часть, которая является КОРНЕМ';
+      content.appendChild(hint);
+    } else {
+      // Обычные варианты ответов
+      const wordDiv = document.createElement('div');
+      wordDiv.className = 'word-display';
+      wordDiv.textContent = q.word;
+      content.appendChild(wordDiv);
+      
+      if (q.hint) {
+        const hint = document.createElement('div');
+        hint.style.textAlign = 'center';
+        hint.style.color = '#718096';
+        hint.style.fontSize = '0.95rem';
+        hint.style.marginBottom = '10px';
+        hint.textContent = '💡 ' + q.hint;
+        content.appendChild(hint);
+      }
+      
+      const optionsDiv = document.createElement('div');
+      optionsDiv.className = 'options';
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option';
+        btn.textContent = opt;
+        btn.onclick = () => checkAnswer(idx, btn);
+        optionsDiv.appendChild(btn);
+      });
+      content.appendChild(optionsDiv);
+    }
+  }
+  
+  function selectPart(idx, element) {
+    if (answered) return;
+    const q = questions[currentQuestion];
+    
+    // Снимаем выделение со всех
+    document.querySelectorAll('.word-part').forEach(p => p.classList.remove('selected'));
+    element.classList.add('selected');
+    
+    answered = true;
+    const feedback = document.getElementById('feedback');
+    
+    if (idx === q.correctIndex) {
+      score += 10;
+      element.style.boxShadow = '0 0 30px #38ef7d';
+      feedback.className = 'feedback show correct';
+      feedback.innerHTML = '✅ ' + q.explanation;
+      launchConfetti();
+    } else {
+      feedback.className = 'feedback show wrong';
+      const correctPart = q.wordParts[q.correctIndex];
+      feedback.innerHTML = `❌ Не совсем... Правильный ответ: <b>${correctPart.text}</b> — это корень.<br>${q.explanation}`;
+    }
+    
+    document.getElementById('score-display').textContent = `⭐ ${score} очков`;
+    document.getElementById('next-btn').classList.add('show');
+  }
+  
+  function checkAnswer(idx, btn) {
+    if (answered) return;
+    answered = true;
+    
+    const q = questions[currentQuestion];
+    const feedback = document.getElementById('feedback');
+    const allOptions = document.querySelectorAll('.option');
+    allOptions.forEach(o => o.disabled = true);
+    
+    if (idx === q.correct) {
+      btn.classList.add('correct');
+      score += 10;
+      feedback.className = 'feedback show correct';
+      feedback.innerHTML = '✅ ' + q.explanation;
+      launchConfetti();
+    } else {
+      btn.classList.add('wrong');
+      allOptions[q.correct].classList.add('correct');
+      feedback.className = 'feedback show wrong';
+      feedback.innerHTML = `❌ Не совсем... Правильный ответ: <b>${q.options[q.correct]}</b><br>${q.explanation}`;
+    }
+    
+    document.getElementById('score-display').textContent = `⭐ ${score} очков`;
+    document.getElementById('next-btn').classList.add('show');
+  }
+  
+  function nextQuestion() {
+    currentQuestion++;
+    if (currentQuestion >= questions.length) {
+      showResult();
+    } else {
+      showQuestion();
+    }
+  }
+  
+  function showResult() {
+    document.getElementById('screen-game').classList.remove('active');
+    document.getElementById('screen-result').classList.add('active');
+    
+    const maxScore = questions.length * 10;
+    const percent = (score / maxScore) * 100;
+    
+    document.getElementById('final-score').textContent = `${score} / ${maxScore}`;
+    
+    let stars = '';
+    let message = '';
+    if (percent >= 90) {
+      stars = '⭐⭐⭐';
+      message = 'Ты настоящий знаток слов! 🏆<br>Сова Умка гордится тобой!';
+    } else if (percent >= 60) {
+      stars = '⭐⭐';
+      message = 'Отличная работа! 👏<br>Ты хорошо разобрался в составе слова. Потренируйся ещё — и будет идеально!';
+    } else if (percent >= 30) {
+      stars = '⭐';
+      message = 'Неплохое начало! 💪<br>Перечитай памятку и попробуй ещё раз — у тебя всё получится!';
+    } else {
+      stars = '🌱';
+      message = 'Не расстраивайся! 🤗<br>Вспомни правила и попробуй снова. Ты обязательно справишься!';
+    }
+    
+    document.getElementById('stars').textContent = stars;
+    document.getElementById('result-message').innerHTML = message;
+    
+    if (percent >= 60) {
+      for (let i = 0; i < 30; i++) {
+        setTimeout(() => launchConfetti(), i * 50);
+      }
+    }
+  }
+  
+  function restartGame() {
+    document.getElementById('screen-result').classList.remove('active');
+    document.getElementById('screen-intro').classList.add('active');
+  }
+  
+  function launchConfetti() {
+    const colors = ['#f093fb', '#f5576c', '#4facfe', '#43e97b', '#ffd93d', '#667eea'];
+    for (let i = 0; i < 15; i++) {
+      const confetti = document.createElement('div');
+      confetti.className = 'confetti';
+      confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+      confetti.style.left = Math.random() * 100 + 'vw';
+      confetti.style.top = '-20px';
+      confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+      document.body.appendChild(confetti);
+      
+      const duration = 2000 + Math.random() * 2000;
+      const xDrift = (Math.random() - 0.5) * 200;
+      
+      confetti.animate([
+        { transform: 'translateY(0) translateX(0) rotate(0deg)', opacity: 1 },
+        { transform: `translateY(100vh) translateX(${xDrift}px) rotate(720deg)`, opacity: 0 }
+      ], { duration, easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)' });
+      
+      setTimeout(() => confetti.remove(), duration);
+    }
+  }
+</script>
+
+</body>
+</html>
